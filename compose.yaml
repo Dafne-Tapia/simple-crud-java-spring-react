@@ -1,0 +1,62 @@
+name: crud-java
+
+services:
+
+  database:
+    image: postgres:15-alpine
+    container_name: crud-java-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: simple_crud
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d simple_crud"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - crud-network
+
+  backend:
+    build:
+      context: ./simple-crud-api
+      dockerfile: Dockerfile
+    image: crud-java-backend:local
+    container_name: crud-java-backend
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/simple_crud
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      JAVA_TOOL_OPTIONS: "-Xmx384m"
+    ports:
+      - "8081:8080"
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - crud-network
+
+  frontend:
+    build:
+      context: ./simple-crud-frontend
+      dockerfile: Dockerfile
+    image: crud-java-frontend:local
+    container_name: crud-java-frontend
+    restart: unless-stopped
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+    networks:
+      - crud-network
+
+volumes:
+  postgres_data:
+
+networks:
+  crud-network:
+    driver: bridge

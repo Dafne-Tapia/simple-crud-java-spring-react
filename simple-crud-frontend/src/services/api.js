@@ -1,10 +1,7 @@
-import axios from 'axios';
-
-const serverPort = 8080;
-const serverBaseUrl = "http://localhost";
+import axios from "axios";
 
 const api = axios.create({
-  baseURL: `${serverBaseUrl}:${serverPort}`
+  baseURL: "/api"
 });
 
 export default api;
